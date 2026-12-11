@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In | GFPL Monitoring{% endblock %}
+
+{% block auth_content %}
+<div class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-brand">
+            <span class="sidebar-logo">GFPL</span>
+            <div>
+                <h1>GFPL | Sales Order Monitoring</h1>
+                <p>Sign in to access Overall Tracker, Analytics Dashboard &amp; Profile</p>
+            </div>
+        </div>
+
+        {% if default_seeded %}
+        <div class="auth-hint-box">
+            <strong>Initial Operator Account Ready:</strong><br>
+            Username: <code>gfpl_admin</code> &bull; Password: <code>gfpl@2026</code>
+        </div>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+        <div class="modal-error-box is-visible">
+            {% for err in form.non_field_errors %}<div>&bull; {{ err }}</div>{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'accounts:login' %}" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label for="id_username">Username <span class="required-star">*</span></label>
+                {{ form.username }}
+                {% for err in form.username.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="id_password">Password <span class="required-star">*</span></label>
+                <div class="password-input-wrap">
+                    {{ form.password }}
+                    <button type="button" class="btn-toggle-pwd">Show</button>
+                </div>
+                {% for err in form.password.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 10px 14px;">
+                Sign In to GFPL Portal
+            </button>
+        </form>
+
+        <div style="text-align: center; font-size: 0.84rem; color: var(--text-secondary); border-top: 1px solid var(--border-subtle); padding-top: 12px;">
+            Need a team account? <a href="{% url 'accounts:register' %}" class="so-link">Register Operator Account</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

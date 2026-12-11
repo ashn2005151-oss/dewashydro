@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Register Account | GFPL Monitoring{% endblock %}
+
+{% block auth_content %}
+<div class="auth-shell">
+    <div class="auth-card auth-card-wide">
+        <div class="auth-brand">
+            <span class="sidebar-logo">GFPL</span>
+            <div>
+                <h1>Create Operator Account</h1>
+                <p>Register for GFPL Sales Order End-to-End Monitoring</p>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'accounts:register' %}" novalidate>
+            {% csrf_token %}
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Username <span class="required-star">*</span></label>
+                    {{ form.username }}
+                    {% for err in form.username.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label>Email <span class="required-star">*</span></label>
+                    {{ form.email }}
+                    {% for err in form.email.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label>First Name <span class="required-star">*</span></label>
+                    {{ form.first_name }}
+                    {% for err in form.first_name.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label>Last Name</label>
+                    {{ form.last_name }}
+                </div>
+                <div class="form-group">
+                    <label>Department</label>
+                    {{ form.department }}
+                </div>
+                <div class="form-group">
+                    <label>Designation</label>
+                    {{ form.designation }}
+                </div>
+                <div class="form-group full-span">
+                    <label>Phone</label>
+                    {{ form.phone }}
+                    {% for err in form.phone.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label>Password <span class="required-star">*</span></label>
+                    <div class="password-input-wrap">
+                        {{ form.password }}
+                        <button type="button" class="btn-toggle-pwd">Show</button>
+                    </div>
+                    {% for err in form.password.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password <span class="required-star">*</span></label>
+                    <div class="password-input-wrap">
+                        {{ form.confirm_password }}
+                        <button type="button" class="btn-toggle-pwd">Show</button>
+                    </div>
+                    {% for err in form.confirm_password.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 16px; padding: 10px 14px;">
+                Create Account &amp; Sign In
+            </button>
+        </form>
+
+        <div style="text-align: center; font-size: 0.84rem; color: var(--text-secondary); border-top: 1px solid var(--border-subtle); padding-top: 12px;">
+            Already registered? <a href="{% url 'accounts:login' %}" class="so-link">Back to Sign In</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

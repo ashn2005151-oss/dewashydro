@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<!-- Action Toolbar & Filters -->
+<section class="card toolbar-card">
+    <div class="toolbar-row">
+        <button type="button" class="btn btn-primary" id="btnOpenUpload">
+            &#8593; Upload Original Excel Tracker
+        </button>
+        <button type="button" class="btn btn-success" id="btnOpenAddOrder" data-create-url="{% url 'orders:create' %}">
+            + Add New Sales Order (No Password)
+        </button>
+        <button type="button" class="btn btn-slate" id="btnOpenChangePwd">
+            &#128274; Change Edit/Delete Password
+        </button>
+        <a href="{% url 'excel_sync:download_excel' %}" class="btn btn-success" data-download-toast="Generating formatted Excel report (.xlsx)...">
+            &#8595; Download Excel Report
+        </a>
+        <a href="{% url 'excel_sync:download_csv' %}" class="btn btn-slate" data-download-toast="Downloading Sales Orders CSV export...">
+            &#8595; Download CSV
+        </a>
+        <a href="{% url 'excel_sync:backup_json' %}" class="btn btn-slate" data-download-toast="Downloading full JSON backup...">
+            &#8595; Backup JSON
+        </a>
+    </div>
+
+    <div class="toolbar-row">
+        <button type="button" class="btn btn-danger" id="btnOpenClearAll">
+            &#128274; Clear All Data (Password)
+        </button>
+
+        <form method="get" action="{% url 'dashboard:overall' %}" class="filter-form" id="dashboardFilterForm">
+            <input
+                type="text"
+                name="q"
+                value="{{ search_query }}"
+                class="form-control search-input"
+                placeholder="Search SO / customer / part / description..."
+            >
+            <select name="overall_status" class="form-control filter-select auto-submit-filter" aria-label="Filter by overall status">
+                <option value="">All Overall Status</option>
+                {% for st in overall_status_choices %}
+                <option value="{{ st }}" {% if overall_filter == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+            <select name="stage_status" class="form-control filter-select auto-submit-filter" aria-label="Filter by stage status">
+                <option value="">All Stage Status</option>
+                {% for st in stage_status_choices %}
+                <option value="{{ st }}" {% if stage_filter == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+            <input type="hidden" name="per_page" value="{{ per_page }}">
+            <button type="submit" class="btn btn-outline">Search</button>
+            {% if search_query or overall_filter or stage_filter %}
+            <a href="{% url 'dashboard:overall' %}" class="btn btn-outline">Reset</a>
+            {% endif %}
+        </form>
+    </div>
+</section>
+
+<!-- 7 KPI Summary Cards -->
+<section class="kpi-grid" aria-label="Key Performance Indicators">
+    <div class="kpi-card kpi-blue">
+        <div class="kpi-label">Total Sales Orders</div>
+        <div class="kpi-value tabular-nums">{{ kpis.total_orders }}</div>
+    </div>
+    <div class="kpi-card kpi-amber">
+        <div class="kpi-label">In Progress</div>
+        <div class="kpi-value tabular-nums">{{ kpis.in_progress }}</div>
+    </div>
+    <div class="kpi-card kpi-orange">
+        <div class="kpi-label">Critical &ndash; Due Soon</div>
+        <div class="kpi-value tabular-nums">{{ kpis.critical_due_soon }}</div>
+    </div>
+    <div class="kpi-card kpi-red">
+        <div class="kpi-label">At Risk &ndash; Date Passed</div>
+        <div class="kpi-value tabular-nums">{{ kpis.at_risk }}</div>
+    </div>
+    <div class="kpi-card kpi-green">
+        <div class="kpi-label">Dispatched On Time</div>
+        <div class="kpi-value tabular-nums">{{ kpis.dispatched_on_time }}</div>
+    </div>
+    <div class="kpi-card kpi-crimson">
+        <div class="kpi-label">Dispatched Late</div>
+        <div class="kpi-value tabular-nums">{{ kpis.dispatched_late }}</div>
+    </div>
+    <div class="kpi-card kpi-teal">
+        <div class="kpi-label">Total Dispatched</div>
+        <div class="kpi-value tabular-nums">{{ kpis.total_dispatched }}</div>
+    </div>
+</section>
+
+<!-- 4-Card Dashboard Grid -->
+<section class="analytics-grid">
+    <div class="card analytics-card">
+        <h2>Overall Status Dashboard</h2>
+        <div class="analytics-scroll">
+            {% for item in overall_dashboard %}
+            <div class="stat-row">
+                <span class="badge {{ item.badge_class }}">{{ item.label }}</span>
+                <span class="stat-value tabular-nums">
+                    {{ item.count }} <span class="stat-pct">({{ item.percent }}%)</span>
+                </span>
+            </div>
+            {% empty %}
+            <p class="analytics-subtitle">No sales orders recorded yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card analytics-card">
+        <h2>Process / Stage Status Dashboard</h2>
+        <div class="analytics-scroll">
+            {% for stage in stage_dashboard %}
+            <div class="stage-group">
+                <div class="stage-group-title">{{ stage.label }}</div>
+                {% for item in stage.items %}
+                <div class="stat-row">
+                    <span class="badge {{ item.badge_class }}">{{ item.status }}</span>
+                    <span class="stat-value tabular-nums">{{ item.count }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card analytics-card">
+        <h2>RM / Consumable Monitoring</h2>
+        <div class="analytics-scroll">
+            <div class="stat-row">
+                <span>RM items entered</span>
+                <span class="stat-value tabular-nums">{{ rm_summary.entered }}</span>
+            </div>
+            <div class="stat-row">
+                <span>RM items overdue</span>
+                <span class="stat-value text-danger tabular-nums">{{ rm_summary.overdue }}</span>
+            </div>
+            <div class="stat-row">
+                <span class="badge badge-info">Received</span>
+                <span class="stat-value tabular-nums">{{ rm_summary.received }}</span>
+            </div>
+            <div class="stat-row">
+                <span class="badge badge-danger">Overdue</span>
+                <span class="stat-value tabular-nums">{{ rm_summary.overdue }}</span>
+            </div>
+            <div class="stat-row">
+                <span class="badge badge-pending">Pending</span>
+                <span class="stat-value tabular-nums">{{ rm_summary.pending }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card analytics-card">
+        <h2>Customer-wise Delay Order Status</h2>
+        <p class="analytics-subtitle">
+            Customer dispatch performance based on Customer Required Dispatch Date and Actual Dispatch Date. Pending orders past the customer date are counted as delayed.
+        </p>
+        <div class="mini-table-wrap">
+            <table class="mini-table">
+                <thead>
+                    <tr>
+                        <th>Sr. No.</th>
+                        <th>Customer Name</th>
+                        <th>Orders</th>
+                        <th>Delayed</th>
+                        <th>Delay %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in customer_rows %}
+                    <tr>
+                        <td class="tabular-nums">{{ c.sr_no }}</td>
+                        <td>{{ c.customer_name }}</td>
+                        <td class="tabular-nums">{{ c.total_orders }}</td>
+                        <td class="tabular-nums {% if c.delayed_orders > 0 %}text-danger{% endif %}">
+                            <strong>{{ c.delayed_orders }}</strong>
+                        </td>
+                        <td class="tabular-nums">{{ c.delay_pct }}%</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="empty-state">No customer records yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- Sales Order Details Table -->
+<section class="card table-card">
+    <div class="table-header-bar">
+        <div class="table-title-group">
+            <h2>Sales Order Details</h2>
+            <span class="showing-count tabular-nums">Showing {{ filtered_count }} of {{ total_count }}</span>
+        </div>
+        <div class="table-controls">
+            <label for="perPageSelect">Rows per page:</label>
+            <select id="perPageSelect" class="form-control" style="width: auto; padding: 4px 8px;">
+                <option value="25" {% if per_page == '25' %}selected{% endif %}>25</option>
+                <option value="50" {% if per_page == '50' %}selected{% endif %}>50</option>
+                <option value="100" {% if per_page == '100' %}selected{% endif %}>100</option>
+                <option value="all" {% if per_page == 'all' %}selected{% endif %}>All</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="orders-table-wrap">
+        <table class="orders-table">
+            <thead>
+                <tr>
+                    <th class="col-sticky-1">No.</th>
+                    <th class="col-sticky-2">Sales Order No.</th>
+                    <th>Customer Name</th>
+                    <th>Customer PO/Ref.</th>
+                    <th>Part No.</th>
+                    <th>Description</th>
+                    <th>Qty</th>
+                    <th>Order Date</th>
+                    <th>Cust. Req. Date</th>
+                    <th>Actual Dispatch</th>
+                    <th>Overall Status</th>
+                    <th>BOM</th>
+                    <th>Clarification</th>
+                    <th>Production</th>
+                    <th>Testing / Inspection</th>
+                    <th>Documentation</th>
+                    <th>Dispatch</th>
+                    <th>RM Items</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in display_orders %}
+                {% with o=row.order m=row.metrics %}
+                <tr>
+                    <td class="col-sticky-1 tabular-nums">
+                        {% if page_obj %}
+                        {{ page_obj.start_index|add:forloop.counter0 }}
+                        {% else %}
+                        {{ forloop.counter }}
+                        {% endif %}
+                    </td>
+                    <td class="col-sticky-2">
+                        <a href="{% url 'orders:detail' o.id %}" class="so-link">
+                            {{ o.sales_order_no }}
+                        </a>
+                    </td>
+                    <td><strong>{{ o.customer_name }}</strong></td>
+                    <td>{{ o.customer_po_ref|default:"-" }}</td>
+                    <td>{{ o.part_no }}</td>
+                    <td class="desc-cell">{{ o.description }}</td>
+                    <td class="tabular-nums">{{ o.order_qty }}</td>
+                    <td class="tabular-nums">{{ o.order_date|date:"Y-m-d"|default:"-" }}</td>
+                    <td class="tabular-nums">{{ o.customer_req_dispatch_date|date:"Y-m-d"|default:"-" }}</td>
+                    <td class="tabular-nums">{{ m.effective_actual_dispatch_date|date:"Y-m-d"|default:"-" }}</td>
+                    <td>
+                        <span class="badge {{ m.overall_badge_class }}">{{ m.overall_status }}</span>
+                        {% if m.overall_delay_days > 0 %}
+                        <div class="delay-chip tabular-nums">Delay: {{ m.overall_delay_days }}d</div>
+                        {% endif %}
+                    </td>
+
+                    {% for st in m.stage_list %}
+                    <td class="stage-cell">
+                        <span class="badge {{ st.badge_class }}">{{ st.status }}</span>
+                        {% if st.delay_days > 0 %}
+                        <div class="delay-chip tabular-nums">+{{ st.delay_days }}d delay</div>
+                        {% endif %}
+                        <div class="stage-dates tabular-nums">
+                            T: {{ st.target_date|date:"d-M-y"|default:"-" }}<br>
+                            A: {{ st.actual_date|date:"d-M-y"|default:"-" }}
+                        </div>
+                    </td>
+                    {% endfor %}
+
+                    <td>
+                        <button
+                            type="button"
+                            class="btn btn-outline btn-sm btn-open-rm-modal"
+                            data-order-id="{{ o.id }}"
+                            data-so-no="{{ o.sales_order_no }}"
+                            data-customer="{{ o.customer_name }}"
+                            data-rm-list-url="{% url 'rm_monitoring:list_by_order' o.id %}"
+                            data-rm-add-url="{% url 'rm_monitoring:add' o.id %}"
+                        >
+                            RM ({{ row.rm_count }})
+                        </button>
+                        {% if row.rm_overdue_count > 0 %}
+                        <div class="delay-chip tabular-nums">{{ row.rm_overdue_count }} overdue</div>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div class="actions-cell">
+                            <a href="{% url 'orders:detail' o.id %}" class="btn btn-outline btn-sm">View</a>
+                            <button
+                                type="button"
+                                class="btn btn-primary btn-sm btn-edit-order"
+                                data-detail-url="{% url 'orders:detail' o.id %}?format=json"
+                                data-edit-url="{% url 'orders:edit' o.id %}"
+                            >
+                                Edit
+                            </button>
+                            <button
+                                type="button"
+                                class="btn btn-danger btn-sm btn-delete-order"
+                                data-delete-url="{% url 'orders:delete' o.id %}"
+                                data-so-no="{{ o.sales_order_no }}"
+                                data-customer="{{ o.customer_name }}"
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr>
+                    <td colspan="19" class="empty-state">
+                        No sales orders found matching the current filters. Click <strong>+ Add New Sales Order</strong> or <strong>Upload Original Excel Tracker</strong> to get started.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+    <div class="pagination-bar">
+        <span class="tabular-nums">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ page_obj.start_index }}&ndash;{{ page_obj.end_index }} of {{ filtered_count }})
+        </span>
+        <div class="pagination-links">
+            {% if page_obj.has_previous %}
+            <a class="btn btn-outline btn-sm" href="?q={{ search_query|urlencode }}&overall_status={{ overall_filter|urlencode }}&stage_status={{ stage_filter|urlencode }}&per_page={{ per_page }}&page={{ page_obj.previous_page_number }}">Previous</a>
+            {% endif %}
+            {% if page_obj.has_next %}
+            <a class="btn btn-outline btn-sm" href="?q={{ search_query|urlencode }}&overall_status={{ overall_filter|urlencode }}&stage_status={{ stage_filter|urlencode }}&per_page={{ per_page }}&page={{ page_obj.next_page_number }}">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+
+{% include "dashboard/modals.html" %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

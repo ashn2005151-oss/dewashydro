@@ -1,0 +1,127 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GFPL | Sales Order End-to-End Monitoring{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'css/modals.css' %}">
+    <link rel="stylesheet" href="{% static 'css/sidebar.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    {% if messages %}
+    <div id="djangoFlashMessages" hidden>
+        {% for message in messages %}
+        <span data-flash-msg="{{ message }}" data-flash-tags="{{ message.tags|default:'info' }}"></span>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if user.is_authenticated %}
+    <div class="app-shell">
+        <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+        <aside id="appSidebar" class="app-sidebar" aria-label="Main Navigation">
+            <div class="sidebar-brand">
+                <span class="sidebar-logo">GFPL</span>
+                <div>
+                    <div class="sidebar-brand-title">GFPL Portal</div>
+                    <div class="sidebar-brand-sub">End-to-End Monitoring</div>
+                </div>
+            </div>
+
+            <div class="sidebar-user-card">
+                <span class="sidebar-avatar">{{ user.username|slice:":2" }}</span>
+                <div style="min-width: 0;">
+                    <div class="sidebar-user-name">{{ user.get_full_name|default:user.username }}</div>
+                    <div class="sidebar-user-role">
+                        {% if sidebar_profile %}{{ sidebar_profile.designation }}{% else %}Operator{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-nav-label">Navigation</div>
+            <nav class="sidebar-nav">
+                <a href="{% url 'dashboard:overall' %}" class="sidebar-link {% if active_nav == 'overall' %}is-active{% endif %}">
+                    <span class="sidebar-link-icon">&#9776;</span>
+                    <span>Overall</span>
+                    <span class="sidebar-link-badge">Tracker</span>
+                </a>
+                <a href="{% url 'dashboard:analytics' %}" class="sidebar-link {% if active_nav == 'dashboard' %}is-active{% endif %}">
+                    <span class="sidebar-link-icon">&#9636;</span>
+                    <span>Dashboard</span>
+                    <span class="sidebar-link-badge">Charts</span>
+                </a>
+                <a href="{% url 'accounts:profile' %}" class="sidebar-link {% if active_nav == 'profile' %}is-active{% endif %}">
+                    <span class="sidebar-link-icon">&#9786;</span>
+                    <span>Profile Management</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-session-meta">
+                    <div>
+                        <strong>Last Login:</strong>
+                        <span class="tabular-nums">{{ user.last_login|date:"d M Y, H:i"|default:"Current" }}</span>
+                    </div>
+                    <div>
+                        <strong>Last Logout:</strong>
+                        <span class="tabular-nums">
+                            {% if sidebar_profile and sidebar_profile.last_logout_at %}
+                            {{ sidebar_profile.last_logout_at|date:"d M Y, H:i" }}
+                            {% else %}
+                            No prior logout
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <form method="post" action="{% url 'accounts:logout' %}" id="sidebarLogoutForm">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-sidebar-logout">
+                        &#10140; Logout ({{ user.username }})
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="app-workspace">
+            <header class="gfpl-header">
+                <div class="gfpl-header-inner">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <button type="button" id="sidebarMobileToggle" class="sidebar-mobile-toggle" aria-label="Toggle Menu">&#9776; Menu</button>
+                        <div>
+                            <h1 class="gfpl-title">{% block page_heading %}GFPL | Sales Order End-to-End Monitoring{% endblock %}</h1>
+                            <p class="gfpl-subtitle">
+                                {% block page_subtitle %}GFPL order monitoring &bull; Delay days calculate automatically from target/actual dates &bull; Upload Excel &bull; Monitor all statuses &bull; Download reports{% endblock %}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="gfpl-header-meta">
+                        {% block header_actions %}
+                        <span class="header-chip">MySQL Live Tracker</span>
+                        {% endblock %}
+                    </div>
+                </div>
+            </header>
+
+            <main class="page-container">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    {% else %}
+    {% block auth_content %}{% endblock %}
+    {% endif %}
+
+    <button type="button" id="backToTopBtn" class="back-to-top-btn" title="Scroll to top" aria-label="Scroll to top">&uarr;</button>
+
+    <script src="{% static 'js/toast.js' %}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

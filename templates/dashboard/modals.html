@@ -1,0 +1,458 @@
+<!-- Add / Edit Sales Order Modal -->
+<div class="modal-backdrop" id="orderModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+        <div class="modal-header">
+            <h3 id="orderModalTitle">Add New Sales Order</h3>
+            <button type="button" class="modal-close" data-close-modal="orderModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="salesOrderForm" method="post" action="{% url 'orders:create' %}" novalidate>
+            {% csrf_token %}
+            <div class="modal-body">
+                <div id="orderModalErrors" class="modal-error-box"></div>
+
+                <div class="form-section-title">1. Order &amp; Customer Information</div>
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label for="id_sales_order_no">Sales Order No. <span class="required-star">*</span></label>
+                        {{ order_form.sales_order_no }}
+                    </div>
+                    <div class="form-group">
+                        <label for="id_customer_name">Customer Name <span class="required-star">*</span></label>
+                        {{ order_form.customer_name }}
+                    </div>
+                    <div class="form-group">
+                        <label for="id_customer_po_ref">Customer PO / Ref.</label>
+                        {{ order_form.customer_po_ref }}
+                    </div>
+                    <div class="form-group">
+                        <label for="id_part_no">Part No. <span class="required-star">*</span></label>
+                        {{ order_form.part_no }}
+                    </div>
+                    <div class="form-group">
+                        <label for="id_order_qty">Order Qty <span class="required-star">*</span></label>
+                        {{ order_form.order_qty }}
+                    </div>
+                    <div class="form-group">
+                        <label for="id_order_date">Order Date</label>
+                        {{ order_form.order_date }}
+                    </div>
+                    <div class="form-group full-span">
+                        <label for="id_description">Description <span class="required-star">*</span></label>
+                        {{ order_form.description }}
+                    </div>
+                </div>
+
+                <div class="form-section-title">2. Customer Dispatch Dates</div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="id_customer_req_dispatch_date">Customer Required Dispatch Date</label>
+                        {{ order_form.customer_req_dispatch_date }}
+                    </div>
+                    <div class="form-group">
+                        <label for="id_actual_dispatch_date">Actual Dispatch Date</label>
+                        {{ order_form.actual_dispatch_date }}
+                    </div>
+                </div>
+
+                <div class="form-section-title">3. End-to-End Stage Target &amp; Actual Dates</div>
+                <div class="stage-edit-grid">
+                    <div class="stage-edit-box">
+                        <div class="stage-edit-box-header">
+                            <span>BOM</span>
+                            <span id="preview_bom" class="badge badge-pending">Target Pending</span>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="id_bom_target_date">Target Date</label>
+                                {{ order_form.bom_target_date }}
+                            </div>
+                            <div class="form-group">
+                                <label for="id_bom_actual_date">Actual Date</label>
+                                {{ order_form.bom_actual_date }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stage-edit-box">
+                        <div class="stage-edit-box-header">
+                            <span>Clarification</span>
+                            <span id="preview_clarification" class="badge badge-pending">Target Pending</span>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="id_clarification_target_date">Target Date</label>
+                                {{ order_form.clarification_target_date }}
+                            </div>
+                            <div class="form-group">
+                                <label for="id_clarification_actual_date">Actual Date</label>
+                                {{ order_form.clarification_actual_date }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stage-edit-box">
+                        <div class="stage-edit-box-header">
+                            <span>Production</span>
+                            <span id="preview_production" class="badge badge-pending">Target Pending</span>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="id_production_target_date">Target Date</label>
+                                {{ order_form.production_target_date }}
+                            </div>
+                            <div class="form-group">
+                                <label for="id_production_actual_date">Actual Date</label>
+                                {{ order_form.production_actual_date }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stage-edit-box">
+                        <div class="stage-edit-box-header">
+                            <span>Testing / Inspection</span>
+                            <span id="preview_testing" class="badge badge-pending">Target Pending</span>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="id_testing_target_date">Target Date</label>
+                                {{ order_form.testing_target_date }}
+                            </div>
+                            <div class="form-group">
+                                <label for="id_testing_actual_date">Actual Date</label>
+                                {{ order_form.testing_actual_date }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stage-edit-box">
+                        <div class="stage-edit-box-header">
+                            <span>Documentation</span>
+                            <span id="preview_documentation" class="badge badge-pending">Target Pending</span>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="id_documentation_target_date">Target Date</label>
+                                {{ order_form.documentation_target_date }}
+                            </div>
+                            <div class="form-group">
+                                <label for="id_documentation_actual_date">Actual Date</label>
+                                {{ order_form.documentation_actual_date }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stage-edit-box">
+                        <div class="stage-edit-box-header">
+                            <span>Dispatch</span>
+                            <span id="preview_dispatch" class="badge badge-pending">Target Pending</span>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="id_dispatch_target_date">Target Date</label>
+                                {{ order_form.dispatch_target_date }}
+                            </div>
+                            <div class="form-group">
+                                <label for="id_dispatch_actual_date">Actual Date</label>
+                                {{ order_form.dispatch_actual_date }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="id_remarks">Remarks</label>
+                    {{ order_form.remarks }}
+                </div>
+
+                <div id="orderPasswordWrap" class="password-lock-box" style="display: none;">
+                    <div class="form-group">
+                        <label for="orderActionPassword">Edit/Delete Password <span class="required-star">*</span></label>
+                        <div class="password-input-wrap">
+                            <input
+                                type="password"
+                                id="orderActionPassword"
+                                name="action_password"
+                                class="form-control"
+                                placeholder="Enter Edit/Delete password to save changes"
+                                autocomplete="current-password"
+                            >
+                            <button type="button" class="btn-toggle-pwd">Show</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="orderModal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="btnSaveOrder">Save Sales Order</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- RM / Consumable Quick-Manage Modal -->
+<div class="modal-backdrop" id="rmQuickModal" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="dialog" aria-modal="true" aria-labelledby="rmQuickModalTitle">
+        <div class="modal-header">
+            <h3 id="rmQuickModalTitle">RM / Consumable Monitoring</h3>
+            <button type="button" class="modal-close" data-close-modal="rmQuickModal" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div id="rmModalErrors" class="modal-error-box"></div>
+
+            <div class="mini-table-wrap" style="max-height: 220px;">
+                <table class="mini-table">
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th>Qty</th>
+                            <th>Supplier</th>
+                            <th>Required</th>
+                            <th>Received</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rmQuickTableBody">
+                        <tr><td colspan="7" class="empty-state">Loading RM items...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="form-section-title">Add RM / Consumable Item</div>
+            <form id="rmQuickAddForm" method="post" action="" novalidate>
+                {% csrf_token %}
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>Item Name <span class="required-star">*</span></label>
+                        {{ rm_form.item_name }}
+                    </div>
+                    <div class="form-group">
+                        <label>Specification</label>
+                        {{ rm_form.specification }}
+                    </div>
+                    <div class="form-group">
+                        <label>Supplier</label>
+                        {{ rm_form.supplier_name }}
+                    </div>
+                    <div class="form-group">
+                        <label>Quantity <span class="required-star">*</span></label>
+                        {{ rm_form.quantity }}
+                    </div>
+                    <div class="form-group">
+                        <label>Unit <span class="required-star">*</span></label>
+                        {{ rm_form.unit }}
+                    </div>
+                    <div class="form-group">
+                        <label>Required Date</label>
+                        {{ rm_form.required_date }}
+                    </div>
+                    <div class="form-group">
+                        <label>Received Date</label>
+                        {{ rm_form.received_date }}
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label>Remarks</label>
+                        {{ rm_form.remarks }}
+                    </div>
+                </div>
+                <div style="margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="button" class="btn btn-outline" data-close-modal="rmQuickModal">Close</button>
+                    <button type="submit" class="btn btn-success" id="btnQuickAddRm">+ Add RM Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Excel / CSV Tracker Modal -->
+<div class="modal-backdrop" id="uploadModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+        <div class="modal-header">
+            <h3 id="uploadModalTitle">Upload Original Excel Tracker</h3>
+            <button type="button" class="modal-close" data-close-modal="uploadModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="uploadTrackerForm" method="post" action="{% url 'excel_sync:upload' %}" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            <div class="modal-body">
+                <div id="uploadModalErrors" class="modal-error-box"></div>
+
+                <p style="margin: 0; font-size: 0.85rem; color: var(--text-secondary);">
+                    Upload an <strong>.xlsx</strong> or <strong>.csv</strong> file containing Sales Order columns (max 10 MB). All rows are validated before saving to MySQL.
+                </p>
+
+                <div>
+                    <a href="{% url 'excel_sync:download_template' %}" class="btn btn-outline btn-sm" data-download-toast="Downloading sample Excel tracker template...">
+                        &#8595; Download Sample Excel Template (.xlsx)
+                    </a>
+                </div>
+
+                <div class="form-group">
+                    <label for="trackerFileInput">Select Excel / CSV File <span class="required-star">*</span></label>
+                    <input
+                        type="file"
+                        id="trackerFileInput"
+                        name="tracker_file"
+                        accept=".xlsx,.csv"
+                        class="form-control"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label>Import Mode</label>
+                    <div class="radio-stack">
+                        <label class="radio-option">
+                            <input type="radio" name="import_mode" value="append" checked>
+                            <span>Append to existing Sales Orders</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="import_mode" value="replace">
+                            <span>Replace all existing Sales Orders (requires Edit/Delete password)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="uploadReplacePasswordWrap" class="password-lock-box" style="display: none;">
+                    <div class="form-group">
+                        <label for="uploadActionPassword">Edit/Delete Password <span class="required-star">*</span></label>
+                        <div class="password-input-wrap">
+                            <input
+                                type="password"
+                                id="uploadActionPassword"
+                                name="action_password"
+                                class="form-control"
+                                placeholder="Enter Edit/Delete password"
+                            >
+                            <button type="button" class="btn-toggle-pwd">Show</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="uploadModal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="btnSubmitUpload">Validate &amp; Import</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Change Edit/Delete Password Modal -->
+<div class="modal-backdrop" id="changePasswordModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="changePwdTitle">
+        <div class="modal-header">
+            <h3 id="changePwdTitle">Change Edit/Delete Password</h3>
+            <button type="button" class="modal-close" data-close-modal="changePasswordModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="changePasswordForm" method="post" action="{% url 'security:change_password' %}" novalidate>
+            {% csrf_token %}
+            <div class="modal-body">
+                <div id="changePwdErrors" class="modal-error-box"></div>
+                <div class="form-group">
+                    <label for="id_current_password">Current Password <span class="required-star">*</span></label>
+                    <div class="password-input-wrap">
+                        {{ change_password_form.current_password }}
+                        <button type="button" class="btn-toggle-pwd">Show</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="id_new_password">New Password <span class="required-star">*</span></label>
+                    <div class="password-input-wrap">
+                        {{ change_password_form.new_password }}
+                        <button type="button" class="btn-toggle-pwd">Show</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="id_confirm_password">Confirm New Password <span class="required-star">*</span></label>
+                    <div class="password-input-wrap">
+                        {{ change_password_form.confirm_password }}
+                        <button type="button" class="btn-toggle-pwd">Show</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="changePasswordModal">Cancel</button>
+                <button type="submit" class="btn btn-slate" id="btnSubmitChangePwd">Update Password</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Delete Single Sales Order Modal -->
+<div class="modal-backdrop" id="deleteOrderModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteOrderTitle">
+        <div class="modal-header">
+            <h3 id="deleteOrderTitle">Confirm Delete Sales Order</h3>
+            <button type="button" class="modal-close" data-close-modal="deleteOrderModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="deleteOrderForm" method="post" action="" novalidate>
+            {% csrf_token %}
+            <div class="modal-body">
+                <div id="deleteModalErrors" class="modal-error-box"></div>
+                <p id="deleteConfirmText" style="margin: 0; font-size: 0.9rem; color: var(--text-primary);"></p>
+                <div class="password-lock-box">
+                    <div class="form-group">
+                        <label for="deleteActionPassword">Edit/Delete Password <span class="required-star">*</span></label>
+                        <div class="password-input-wrap">
+                            <input
+                                type="password"
+                                id="deleteActionPassword"
+                                name="action_password"
+                                class="form-control"
+                                placeholder="Enter Edit/Delete password"
+                                required
+                            >
+                            <button type="button" class="btn-toggle-pwd">Show</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="deleteOrderModal">Cancel</button>
+                <button type="submit" class="btn btn-danger" id="btnConfirmDeleteOrder">Delete Order</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Clear All Data Modal -->
+<div class="modal-backdrop" id="clearAllModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="clearAllTitle">
+        <div class="modal-header">
+            <h3 id="clearAllTitle">Clear All Sales Order Data</h3>
+            <button type="button" class="modal-close" data-close-modal="clearAllModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="clearAllForm" method="post" action="{% url 'orders:clear_all' %}" novalidate>
+            {% csrf_token %}
+            <div class="modal-body">
+                <div id="clearAllErrors" class="modal-error-box"></div>
+                <p style="margin: 0; color: var(--danger); font-weight: 600;">
+                    Warning: This permanently deletes all Sales Orders and RM/Consumable records from MySQL. Download a Backup JSON or Excel Report first if needed.
+                </p>
+                <label class="radio-option">
+                    <input type="checkbox" id="clearAllConfirmCheck" required>
+                    <span>I understand this will permanently delete all records.</span>
+                </label>
+                <div class="password-lock-box">
+                    <div class="form-group">
+                        <label for="clearAllActionPassword">Edit/Delete Password <span class="required-star">*</span></label>
+                        <div class="password-input-wrap">
+                            <input
+                                type="password"
+                                id="clearAllActionPassword"
+                                name="action_password"
+                                class="form-control"
+                                placeholder="Enter Edit/Delete password"
+                                required
+                            >
+                            <button type="button" class="btn-toggle-pwd">Show</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="clearAllModal">Cancel</button>
+                <button type="submit" class="btn btn-danger" id="btnConfirmClearAll">Yes, Clear All Data</button>
+            </div>
+        </form>
+    </div>
+</div>

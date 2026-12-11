@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Profile Management | GFPL Monitoring{% endblock %}
+{% block page_heading %}GFPL | Profile Management &amp; Session Activity{% endblock %}
+{% block page_subtitle %}Manage your operator profile, login credentials, and inspect your last login and last logout audit history{% endblock %}
+
+{% block content %}
+<!-- Session Summary KPI Cards -->
+<section class="session-stat-grid">
+    <div class="kpi-card kpi-blue">
+        <div class="kpi-label">Signed-In Username</div>
+        <div class="kpi-value" style="font-size: 1.25rem;">{{ user.username }}</div>
+    </div>
+    <div class="kpi-card kpi-green">
+        <div class="kpi-label">Last Login</div>
+        <div class="kpi-value tabular-nums" style="font-size: 1.05rem;">
+            {{ user.last_login|date:"d M Y, H:i:s"|default:"Current Session" }}
+        </div>
+    </div>
+    <div class="kpi-card kpi-amber">
+        <div class="kpi-label">Last Logout</div>
+        <div class="kpi-value tabular-nums" style="font-size: 1.05rem;">
+            {% if profile and profile.last_logout_at %}
+            {{ profile.last_logout_at|date:"d M Y, H:i:s" }}
+            {% else %}
+            No prior logout
+            {% endif %}
+        </div>
+    </div>
+    <div class="kpi-card kpi-teal">
+        <div class="kpi-label">Account Joined</div>
+        <div class="kpi-value tabular-nums" style="font-size: 1.05rem;">
+            {{ user.date_joined|date:"d M Y" }}
+        </div>
+    </div>
+</section>
+
+<section class="profile-grid">
+    <!-- Edit Profile Details -->
+    <div class="card" style="padding: 20px;">
+        <h2 style="margin: 0 0 12px; font-size: 1.05rem; color: var(--navy-900);">Operator Profile Details</h2>
+        <div id="profileErrors" class="modal-error-box" style="margin-bottom: 12px;"></div>
+
+        <form id="profileUpdateForm" method="post" action="{% url 'accounts:profile' %}" novalidate>
+            {% csrf_token %}
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>First Name <span class="required-star">*</span></label>
+                    {{ form.first_name }}
+                </div>
+                <div class="form-group">
+                    <label>Last Name</label>
+                    {{ form.last_name }}
+                </div>
+                <div class="form-group full-span">
+                    <label>Email Address <span class="required-star">*</span></label>
+                    {{ form.email }}
+                </div>
+                <div class="form-group">
+                    <label>Department</label>
+                    {{ form.department }}
+                </div>
+                <div class="form-group">
+                    <label>Designation</label>
+                    {{ form.designation }}
+                </div>
+                <div class="form-group full-span">
+                    <label>Phone Number</label>
+                    {{ form.phone }}
+                </div>
+            </div>
+            <div style="margin-top: 14px;">
+                <button type="submit" class="btn btn-primary" id="btnSaveProfile">Save Profile Changes</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Change Account Login Password -->
+    <div class="card" style="padding: 20px;">
+        <h2 style="margin: 0 0 12px; font-size: 1.05rem; color: var(--navy-900);">Change Account Login Password</h2>
+        <div id="accountPwdErrors" class="modal-error-box" style="margin-bottom: 12px;"></div>
+
+        <form id="accountPwdForm" method="post" action="{% url 'accounts:change_password' %}" novalidate>
+            {% csrf_token %}
+            <div class="form-group" style="margin-bottom: 10px;">
+                <label>Current Login Password <span class="required-star">*</span></label>
+                <div class="password-input-wrap">
+                    {{ pwd_form.current_password }}
+                    <button type="button" class="btn-toggle-pwd">Show</button>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 10px;">
+                <label>New Password <span class="required-star">*</span></label>
+                <div class="password-input-wrap">
+                    {{ pwd_form.new_password }}
+                    <button type="button" class="btn-toggle-pwd">Show</button>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label>Confirm New Password <span class="required-star">*</span></label>
+                <div class="password-input-wrap">
+                    {{ pwd_form.confirm_password }}
+                    <button type="button" class="btn-toggle-pwd">Show</button>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-slate" id="btnChangeAccountPwd">Update Login Password</button>
+        </form>
+    </div>
+</section>
+
+<!-- Recent Login / Logout Activity -->
+<section class="card" style="padding: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+        <h2 style="margin: 0; font-size: 1.05rem; color: var(--navy-900);">Recent Login &amp; Logout History</h2>
+        <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger btn-sm">&#10140; Logout Now</button>
+        </form>
+    </div>
+    <div class="mini-table-wrap" style="max-height: 280px;">
+        <table class="mini-table" style="font-size: 0.84rem;">
+            <thead>
+                <tr>
+                    <th>Event</th>
+                    <th>Timestamp</th>
+                    <th>IP Address</th>
+                    <th>Browser / Client</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for act in activities %}
+                <tr>
+                    <td>
+                        <span class="badge {% if act.event_type == 'LOGIN' %}badge-success{% else %}badge-amber{% endif %}">
+                            {{ act.get_event_type_display }}
+                        </span>
+                    </td>
+                    <td class="tabular-nums">{{ act.created_at|date:"d M Y, H:i:s" }}</td>
+                    <td class="tabular-nums">{{ act.ip_address|default:"-" }}</td>
+                    <td style="max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        {{ act.user_agent|default:"-" }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="empty-state">No login/logout activity recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/profile.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard Analytics | GFPL Monitoring{% endblock %}
+{% block page_heading %}GFPL | Executive Analytics Dashboard{% endblock %}
+{% block page_subtitle %}Visual insights across Sales Order statuses, process stage bottlenecks, RM health, monthly trends, and customer dispatch performance{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'dashboard:overall' %}" class="btn btn-outline btn-sm">Open Overall Table</a>
+{% endblock %}
+
+{% block content %}
+<!-- Top Executive KPI Strip -->
+<section class="kpi-grid kpi-grid-6" aria-label="Dashboard Summary Metrics">
+    <div class="kpi-card kpi-blue">
+        <div class="kpi-label">Total Sales Orders</div>
+        <div class="kpi-value tabular-nums">{{ kpis.total_orders }}</div>
+    </div>
+    <div class="kpi-card kpi-teal">
+        <div class="kpi-label">Total Order Qty</div>
+        <div class="kpi-value tabular-nums">{{ total_qty }}</div>
+    </div>
+    <div class="kpi-card kpi-green">
+        <div class="kpi-label">On-Time Dispatch Rate</div>
+        <div class="kpi-value tabular-nums">{{ on_time_rate }}%</div>
+    </div>
+    <div class="kpi-card kpi-red">
+        <div class="kpi-label">At Risk / Late</div>
+        <div class="kpi-value tabular-nums">{{ kpis.at_risk|add:kpis.dispatched_late }}</div>
+    </div>
+    <div class="kpi-card kpi-orange">
+        <div class="kpi-label">Avg Delay (Delayed)</div>
+        <div class="kpi-value tabular-nums">{{ avg_delay_days }}d</div>
+    </div>
+    <div class="kpi-card kpi-crimson">
+        <div class="kpi-label">RM Items Overdue</div>
+        <div class="kpi-value tabular-nums">{{ rm_summary.overdue }}</div>
+    </div>
+</section>
+
+<!-- Charts Row 1 -->
+<section class="charts-grid-2">
+    <div class="card chart-card">
+        <div class="chart-card-header">
+            <div>
+                <h2>Overall Sales Order Status Distribution</h2>
+                <p class="chart-subtitle">Live share across all monitored Sales Orders</p>
+            </div>
+        </div>
+        <div class="donut-layout">
+            <div id="chartOverallDonut" class="chart-canvas-box"></div>
+            <div id="legendOverallDonut" class="chart-legend-list"></div>
+        </div>
+    </div>
+
+    <div class="card chart-card">
+        <div class="chart-card-header">
+            <div>
+                <h2>RM / Consumable Health</h2>
+                <p class="chart-subtitle">Received vs Pending vs Overdue raw materials ({{ rm_summary.entered }} total)</p>
+            </div>
+        </div>
+        <div class="donut-layout">
+            <div id="chartRmDonut" class="chart-canvas-box"></div>
+            <div id="legendRmDonut" class="chart-legend-list"></div>
+        </div>
+    </div>
+</section>
+
+<!-- Charts Row 2: Process Stages -->
+<section class="card chart-card">
+    <div class="chart-card-header">
+        <div>
+            <h2>End-to-End Process Stage Status Breakdown</h2>
+            <p class="chart-subtitle">Hover any bar to inspect order counts across BOM, Clarification, Production, Testing/Inspection, Documentation, and Dispatch</p>
+        </div>
+        <div class="inline-legend">
+            <span><i class="dot" style="background:#16a34a;"></i>Completed</span>
+            <span><i class="dot" style="background:#2563eb;"></i>In Progress</span>
+            <span><i class="dot" style="background:#eab308;"></i>Target Pending</span>
+            <span><i class="dot" style="background:#dc2626;"></i>Delayed</span>
+        </div>
+    </div>
+    <div id="chartStagesBar" class="chart-canvas-wide"></div>
+</section>
+
+<!-- Charts Row 3: Bottlenecks + Customer Delay -->
+<section class="charts-grid-2">
+    <div class="card chart-card">
+        <div class="chart-card-header">
+            <div>
+                <h2>Stage Delay Bottleneck (Total Delay Days)</h2>
+                <p class="chart-subtitle">Cumulative delay days accumulated per process stage</p>
+            </div>
+        </div>
+        <div id="chartBottleneckBar" class="chart-canvas-wide"></div>
+    </div>
+
+    <div class="card chart-card">
+        <div class="chart-card-header">
+            <div>
+                <h2>Top Customers: Delayed vs Non-Delayed Orders</h2>
+                <p class="chart-subtitle">Red = Delayed orders &bull; Green = On-Time / Active orders</p>
+            </div>
+        </div>
+        <div id="chartCustomersBar" class="chart-canvas-wide"></div>
+    </div>
+</section>
+
+<!-- Charts Row 4: Monthly Trend -->
+<section class="card chart-card">
+    <div class="chart-card-header">
+        <div>
+            <h2>Monthly Sales Order Intake vs Dispatch Trend</h2>
+            <p class="chart-subtitle">Orders received (Order Date) compared with Orders dispatched (Actual Dispatch Date)</p>
+        </div>
+        <div class="inline-legend">
+            <span><i class="dot" style="background:#1d4ed8;"></i>Orders Received</span>
+            <span><i class="dot" style="background:#16a34a;"></i>Orders Dispatched</span>
+        </div>
+    </div>
+    <div id="chartMonthlyTrend" class="chart-canvas-wide"></div>
+</section>
+
+<!-- Watchlists Row -->
+<section class="charts-grid-2">
+    <div class="card chart-card">
+        <h2>Urgent Watchlist: At-Risk &amp; Critical Orders</h2>
+        <div class="mini-table-wrap" style="max-height: 280px;">
+            <table class="mini-table">
+                <thead>
+                    <tr>
+                        <th>SO No.</th>
+                        <th>Customer</th>
+                        <th>Req. Date</th>
+                        <th>Status</th>
+                        <th>Delay</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for o in urgent_orders %}
+                    <tr>
+                        <td><a href="{% url 'orders:detail' o.id %}" class="so-link">{{ o.sales_order_no }}</a></td>
+                        <td>{{ o.customer_name }}</td>
+                        <td class="tabular-nums">{{ o.req_date|date:"Y-m-d"|default:"-" }}</td>
+                        <td><span class="badge {{ o.badge_class }}">{{ o.overall_status }}</span></td>
+                        <td class="tabular-nums text-danger"><strong>{{ o.delay_days }}d</strong></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="empty-state">No at-risk or critical orders right now.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card chart-card">
+        <h2>Overdue RM / Consumables Watchlist</h2>
+        <div class="mini-table-wrap" style="max-height: 280px;">
+            <table class="mini-table">
+                <thead>
+                    <tr>
+                        <th>SO No.</th>
+                        <th>RM Item</th>
+                        <th>Qty</th>
+                        <th>Required Date</th>
+                        <th>Overdue</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in overdue_rm_items %}
+                    <tr>
+                        <td><a href="{% url 'orders:detail' r.order_id %}" class="so-link">{{ r.sales_order_no }}</a></td>
+                        <td>{{ r.item_name }}</td>
+                        <td class="tabular-nums">{{ r.quantity }} {{ r.unit }}</td>
+                        <td class="tabular-nums">{{ r.required_date|date:"Y-m-d"|default:"-" }}</td>
+                        <td class="tabular-nums text-danger"><strong>+{{ r.delay_days }}d</strong></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="empty-state">No overdue RM items.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+{{ charts_payload|json_script:"chartsPayloadData" }}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/charts.js' %}"></script>
+{% endblock %}

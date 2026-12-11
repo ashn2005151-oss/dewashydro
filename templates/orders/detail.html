@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}SO {{ order.sales_order_no }} | GFPL Monitoring{% endblock %}
+
+{% block header_actions %}
+<a href="{% url 'dashboard:overall' %}" class="btn btn-outline btn-sm">&larr; Back to Overall Monitoring</a>
+{% endblock %}
+
+{% block content %}
+<section class="card" style="padding: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+        <div>
+            <h2 style="margin: 0; font-size: 1.25rem; color: var(--navy-900);">
+                Sales Order #{{ order.sales_order_no }} &mdash; {{ order.customer_name }}
+            </h2>
+            <p style="margin: 4px 0 0; color: var(--text-secondary); font-size: 0.88rem;">
+                PO/Ref: <strong>{{ order.customer_po_ref|default:"-" }}</strong> &bull;
+                Part No: <strong>{{ order.part_no }}</strong> &bull;
+                Qty: <strong class="tabular-nums">{{ order.order_qty }}</strong> &bull;
+                Order Date: <strong class="tabular-nums">{{ order.order_date|date:"Y-m-d"|default:"-" }}</strong> &bull;
+                Cust. Req. Date: <strong class="tabular-nums">{{ order.customer_req_dispatch_date|date:"Y-m-d"|default:"-" }}</strong>
+            </p>
+        </div>
+        <div style="text-align: right;">
+            <span class="badge {% if order_data.overall_status == 'Dispatched On Time' %}badge-success{% elif 'Risk' in order_data.overall_status or 'Late' in order_data.overall_status %}badge-danger{% elif 'Critical' in order_data.overall_status %}badge-warning{% elif 'Missing' in order_data.overall_status %}badge-info{% else %}badge-amber{% endif %}">
+                {{ order_data.overall_status }}
+            </span>
+            {% if order_data.overall_delay_days > 0 %}
+            <div class="delay-chip tabular-nums">Overall Delay: {{ order_data.overall_delay_days }} days</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <p style="background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 10px 12px; margin: 0 0 16px;">
+        <strong>Description:</strong> {{ order.description }}
+    </p>
+
+    <div class="form-section-title">End-to-End Stage Progress</div>
+    <div class="mini-table-wrap">
+        <table class="mini-table" style="font-size: 0.85rem;">
+            <thead>
+                <tr>
+                    <th>Stage</th>
+                    <th>Target Date</th>
+                    <th>Actual Date</th>
+                    <th>Status</th>
+                    <th>Delay Days</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for key, st in order_data.stages.items %}
+                <tr>
+                    <td><strong>{{ key|title }}</strong></td>
+                    <td class="tabular-nums">{{ st.target_date|default:"-" }}</td>
+                    <td class="tabular-nums">{{ st.actual_date|default:"-" }}</td>
+                    <td>
+                        <span class="badge {% if st.status == 'Completed' %}badge-success{% elif st.status == 'Delayed' %}badge-danger{% elif st.status == 'In Progress' %}badge-info{% else %}badge-pending{% endif %}">
+                            {{ st.status }}
+                        </span>
+                    </td>
+                    <td class="tabular-nums {% if st.delay_days > 0 %}text-danger{% endif %}">
+                        {{ st.delay_days }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card" style="padding: 20px;">
+    <h2 style="margin: 0 0 12px; font-size: 1.05rem;">RM / Consumable Monitoring for SO #{{ order.sales_order_no }}</h2>
+
+    <div class="mini-table-wrap" style="margin-bottom: 18px;">
+        <table class="mini-table" style="font-size: 0.84rem;">
+            <thead>
+                <tr>
+                    <th>Item Name</th>
+                    <th>Specification</th>
+                    <th>Qty</th>
+                    <th>Supplier</th>
+                    <th>Required Date</th>
+                    <th>Received Date</th>
+                    <th>Status</th>
+                    <th>Delay</th>
+                    <th>Actions (Password)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.rm_items.all %}
+                {% with st=item.compute_status %}
+                <tr>
+                    <td><strong>{{ item.item_name }}</strong></td>
+                    <td>{{ item.specification|default:"-" }}</td>
+                    <td class="tabular-nums">{{ item.quantity }} {{ item.unit }}</td>
+                    <td>{{ item.supplier_name|default:"-" }}</td>
+                    <td class="tabular-nums">{{ item.required_date|date:"Y-m-d"|default:"-" }}</td>
+                    <td class="tabular-nums">{{ item.received_date|date:"Y-m-d"|default:"-" }}</td>
+                    <td><span class="badge {{ st.badge_class }}">{{ st.status }}</span></td>
+                    <td class="tabular-nums {% if st.delay_days > 0 %}text-danger{% endif %}">{{ st.delay_days }}d</td>
+                    <td>
+                        <div class="actions-cell">
+                            <button
+                                type="button"
+                                class="btn btn-primary btn-sm btn-edit-rm"
+                                data-update-url="{% url 'rm_monitoring:update' item.id %}"
+                                data-item-name="{{ item.item_name }}"
+                                data-spec="{{ item.specification }}"
+                                data-qty="{{ item.quantity }}"
+                                data-unit="{{ item.unit }}"
+                                data-supplier="{{ item.supplier_name }}"
+                                data-required="{{ item.required_date|date:'Y-m-d'|default:'' }}"
+                                data-received="{{ item.received_date|date:'Y-m-d'|default:'' }}"
+                                data-remarks="{{ item.remarks }}"
+                            >
+                                Edit
+                            </button>
+                            <button
+                                type="button"
+                                class="btn btn-danger btn-sm btn-delete-rm"
+                                data-delete-url="{% url 'rm_monitoring:delete' item.id %}"
+                                data-item-name="{{ item.item_name }}"
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr>
+                    <td colspan="9" class="empty-state">No RM / Consumable items linked to this Sales Order yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="form-section-title">Add RM / Consumable Item</div>
+    <div id="addRmErrors" class="modal-error-box" style="margin-bottom: 12px;"></div>
+    <form id="detailAddRmForm" method="post" action="{% url 'rm_monitoring:add' order.id %}" novalidate>
+        {% csrf_token %}
+        <div class="form-grid-3">
+            <div class="form-group">
+                <label>Item Name <span class="required-star">*</span></label>
+                {{ rm_form.item_name }}
+            </div>
+            <div class="form-group">
+                <label>Specification</label>
+                {{ rm_form.specification }}
+            </div>
+            <div class="form-group">
+                <label>Supplier Name</label>
+                {{ rm_form.supplier_name }}
+            </div>
+            <div class="form-group">
+                <label>Quantity <span class="required-star">*</span></label>
+                {{ rm_form.quantity }}
+            </div>
+            <div class="form-group">
+                <label>Unit <span class="required-star">*</span></label>
+                {{ rm_form.unit }}
+            </div>
+            <div class="form-group">
+                <label>Required Date</label>
+                {{ rm_form.required_date }}
+            </div>
+            <div class="form-group">
+                <label>Received Date</label>
+                {{ rm_form.received_date }}
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Remarks</label>
+                {{ rm_form.remarks }}
+            </div>
+        </div>
+        <div style="margin-top: 12px;">
+            <button type="submit" class="btn btn-success" id="btnDetailAddRm">+ Add RM Item</button>
+        </div>
+    </form>
+</section>
+
+<!-- Edit RM Item Modal -->
+<div class="modal-backdrop" id="editRmModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="editRmTitle">
+        <div class="modal-header">
+            <h3 id="editRmTitle">Edit RM / Consumable Item</h3>
+            <button type="button" class="modal-close" data-close-modal="editRmModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="editRmForm" method="post" action="" novalidate>
+            {% csrf_token %}
+            <div class="modal-body">
+                <div id="editRmErrors" class="modal-error-box"></div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Item Name <span class="required-star">*</span></label>
+                        <input type="text" name="item_name" id="edit_rm_item_name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Specification</label>
+                        <input type="text" name="specification" id="edit_rm_specification" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Quantity <span class="required-star">*</span></label>
+                        <input type="number" name="quantity" id="edit_rm_quantity" class="form-control" min="0.01" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Unit <span class="required-star">*</span></label>
+                        <input type="text" name="unit" id="edit_rm_unit" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Supplier</label>
+                        <input type="text" name="supplier_name" id="edit_rm_supplier" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Required Date</label>
+                        <input type="date" name="required_date" id="edit_rm_required" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Received Date</label>
+                        <input type="date" name="received_date" id="edit_rm_received" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Remarks</label>
+                        <input type="text" name="remarks" id="edit_rm_remarks" class="form-control">
+                    </div>
+                </div>
+                <div class="password-lock-box">
+                    <div class="form-group">
+                        <label for="editRmPassword">Edit/Delete Password <span class="required-star">*</span></label>
+                        <div class="password-input-wrap">
+                            <input type="password" id="editRmPassword" name="action_password" class="form-control" placeholder="Enter Edit/Delete password" required>
+                            <button type="button" class="btn-toggle-pwd">Show</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="editRmModal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="btnConfirmEditRm">Save RM Item</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Delete RM Item Modal -->
+<div class="modal-backdrop" id="deleteRmModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteRmTitle">
+        <div class="modal-header">
+            <h3 id="deleteRmTitle">Delete RM / Consumable Item</h3>
+            <button type="button" class="modal-close" data-close-modal="deleteRmModal" aria-label="Close">&times;</button>
+        </div>
+        <form id="deleteRmForm" method="post" action="" novalidate>
+            {% csrf_token %}
+            <div class="modal-body">
+                <div id="deleteRmErrors" class="modal-error-box"></div>
+                <p id="deleteRmConfirmText" style="margin: 0;"></p>
+                <div class="password-lock-box">
+                    <div class="form-group">
+                        <label for="deleteRmPassword">Edit/Delete Password <span class="required-star">*</span></label>
+                        <div class="password-input-wrap">
+                            <input type="password" id="deleteRmPassword" name="action_password" class="form-control" placeholder="Enter Edit/Delete password" required>
+                            <button type="button" class="btn-toggle-pwd">Show</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="deleteRmModal">Cancel</button>
+                <button type="submit" class="btn btn-danger" id="btnConfirmDeleteRm">Delete RM Item</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/order_detail.js' %}"></script>
+{% endblock %}
