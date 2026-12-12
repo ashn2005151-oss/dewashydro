@@ -8,13 +8,12 @@ from pathlib import Path
 
 import dj_database_url
 from dotenv import load_dotenv
-
 from django.core.exceptions import ImproperlyConfigured
 
 
-# --------------------------------------------------
+# ==================================================
 # BASE DIRECTORY
-# --------------------------------------------------
+# ==================================================
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -22,38 +21,54 @@ load_dotenv(BASE_DIR / '.env.local')
 load_dotenv(BASE_DIR / '.env')
 
 
-# --------------------------------------------------
+# ==================================================
 # SECURITY SETTINGS
-# --------------------------------------------------
+# ==================================================
 
-SECRET_KEY = os.getenv(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-dev-key-change-in-production'
-)
+DEBUG_DEFAULT = 'False' if os.environ.get('VERCEL') else 'True'
 
 DEBUG = os.getenv(
     'DJANGO_DEBUG',
-    'True'
-).lower() in ('true', '1', 'yes')
+    DEBUG_DEFAULT
+).strip().lower() in ('1', 'true', 'yes')
+
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
+
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            'DJANGO_SECRET_KEY must be configured in production.'
+        )
+
+    SECRET_KEY = 'django-insecure-gfpl-local-dev-key-change-before-production'
 
 if not DEBUG and (
-    SECRET_KEY.startswith('django-insecure-')
-    or len(SECRET_KEY) < 50
+    len(SECRET_KEY) < 50
+    or len(set(SECRET_KEY)) < 5
+    or SECRET_KEY.startswith('django-insecure-')
 ):
     raise ImproperlyConfigured(
-        'Set a secure DJANGO_SECRET_KEY in production.'
+        'A secure Django SECRET_KEY is required.'
     )
 
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.getenv(
-        'DJANGO_ALLOWED_HOSTS',
-        '127.0.0.1,localhost'
-    ).split(',')
-    if host.strip()
-]
 
-# Automatically allow Vercel deployment domains
+# ==================================================
+# ALLOWED HOSTS
+# ==================================================
+
+def environment_list(name, default=''):
+    return [
+        value.strip()
+        for value in os.getenv(name, default).split(',')
+        if value.strip()
+    ]
+
+
+ALLOWED_HOSTS = environment_list(
+    'DJANGO_ALLOWED_HOSTS',
+    '127.0.0.1,localhost'
+)
+
 for variable in (
     'VERCEL_URL',
     'VERCEL_BRANCH_URL',
@@ -62,32 +77,36 @@ for variable in (
     host = os.getenv(variable, '').strip()
 
     if host:
-        host = host.replace('https://', '').replace('http://', '').split('/')[0]
+        host = host.removeprefix('https://')
+        host = host.removeprefix('http://')
+        host = host.split('/')[0]
 
         if host not in ALLOWED_HOSTS:
             ALLOWED_HOSTS.append(host)
 
 
-CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
-    for origin in os.getenv(
-        'CSRF_TRUSTED_ORIGINS',
-        ''
-    ).split(',')
-    if origin.strip()
-]
+# ==================================================
+# CSRF SETTINGS
+# ==================================================
+
+CSRF_TRUSTED_ORIGINS = environment_list(
+    'CSRF_TRUSTED_ORIGINS'
+)
 
 for host in ALLOWED_HOSTS:
-    if host not in ('*',):
-        origin = f'https://{host}'
+    if host == '*':
+        continue
 
-        if origin not in CSRF_TRUSTED_ORIGINS:
-            CSRF_TRUSTED_ORIGINS.append(origin)
+    csrf_host = f'*{host}' if host.startswith('.') else host
+    origin = f'https://{csrf_host}'
+
+    if origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(origin)
 
 
-# --------------------------------------------------
+# ==================================================
 # APPLICATION DEFINITION
-# --------------------------------------------------
+# ==================================================
 
 INSTALLED_APPS = [
     'django.contrib.auth',
@@ -106,9 +125,9 @@ INSTALLED_APPS = [
 ]
 
 
-# --------------------------------------------------
+# ==================================================
 # MIDDLEWARE
-# --------------------------------------------------
+# ==================================================
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -121,18 +140,18 @@ MIDDLEWARE = [
 ]
 
 
-# --------------------------------------------------
+# ==================================================
 # URL CONFIGURATION
-# --------------------------------------------------
+# ==================================================
 
 ROOT_URLCONF = 'gfpl_portal.urls'
 
 WSGI_APPLICATION = 'gfpl_portal.wsgi.application'
 
 
-# --------------------------------------------------
+# ==================================================
 # TEMPLATES
-# --------------------------------------------------
+# ==================================================
 
 TEMPLATES = [
     {
@@ -150,7 +169,6 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-
                 'accounts.context_processors.sidebar_user_context',
             ],
         },
@@ -158,11 +176,11 @@ TEMPLATES = [
 ]
 
 
-# --------------------------------------------------
+# ==================================================
 # DATABASE CONFIGURATION
-# PostgreSQL in production
-# SQLite in local development
-# --------------------------------------------------
+# PostgreSQL: Production
+# SQLite: Local development
+# ==================================================
 
 DATABASE_URL = os.getenv('DATABASE_URL')
 
@@ -173,14 +191,17 @@ if DATABASE_URL:
         conn_max_age=0
     )
 
-    if not DEBUG and DATABASE_CONFIG['ENGINE'] == 'django.db.backends.postgresql':
-        DATABASE_CONFIG.setdefault('OPTIONS', {})['sslmode'] = 'require'
-
     if not DEBUG and DATABASE_CONFIG['ENGINE'] == 'django.db.backends.sqlite3':
         raise ImproperlyConfigured(
             'SQLite is not supported in production. '
             'Configure PostgreSQL using DATABASE_URL.'
         )
+
+    if (
+        not DEBUG
+        and DATABASE_CONFIG['ENGINE'] == 'django.db.backends.postgresql'
+    ):
+        DATABASE_CONFIG.setdefault('OPTIONS', {})['sslmode'] = 'require'
 
     DATABASES = {
         'default': DATABASE_CONFIG
@@ -201,9 +222,9 @@ else:
     }
 
 
-# --------------------------------------------------
+# ==================================================
 # PASSWORD VALIDATION
-# --------------------------------------------------
+# ==================================================
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -221,9 +242,9 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-# --------------------------------------------------
+# ==================================================
 # INTERNATIONALIZATION
-# --------------------------------------------------
+# ==================================================
 
 LANGUAGE_CODE = 'en-us'
 
@@ -234,9 +255,9 @@ USE_I18N = True
 USE_TZ = True
 
 
-# --------------------------------------------------
+# ==================================================
 # STATIC FILES
-# --------------------------------------------------
+# ==================================================
 
 STATIC_URL = '/static/'
 
@@ -247,25 +268,34 @@ STATICFILES_DIRS = [
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
-# --------------------------------------------------
+# ==================================================
 # MEDIA FILES
-# --------------------------------------------------
+# ==================================================
 
 MEDIA_URL = '/media/'
 
 MEDIA_ROOT = BASE_DIR / 'media'
 
 
-# --------------------------------------------------
+# ==================================================
+# UPLOAD LIMITS
+# ==================================================
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+
+
+# ==================================================
 # DEFAULT PRIMARY KEY
-# --------------------------------------------------
+# ==================================================
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
-# --------------------------------------------------
+# ==================================================
 # GFPL APPLICATION SETTINGS
-# --------------------------------------------------
+# ==================================================
 
 GFPL_DEFAULT_ACTION_PASSWORD = os.getenv(
     'GFPL_DEFAULT_ACTION_PASSWORD'
@@ -283,9 +313,9 @@ if not GFPL_DEFAULT_ACTION_PASSWORD:
 GFPL_DUE_SOON_DAYS = 7
 
 
-# --------------------------------------------------
+# ==================================================
 # LOGIN SETTINGS
-# --------------------------------------------------
+# ==================================================
 
 LOGIN_URL = '/accounts/login/'
 
@@ -294,9 +324,9 @@ LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
 
 
-# --------------------------------------------------
-# SECURITY FOR PRODUCTION
-# --------------------------------------------------
+# ==================================================
+# PRODUCTION SECURITY
+# ==================================================
 
 SECURE_PROXY_SSL_HEADER = (
     'HTTP_X_FORWARDED_PROTO',
