@@ -1,6 +1,6 @@
-# GFPL | Sales Order End-to-End Monitoring (Django + MySQL)
+# GFPL | Sales Order End-to-End Monitoring (Django)
 
-A modular Django web application for tracking GFPL Sales Orders, end-to-end process stages, delay days, raw material/consumable monitoring, executive charts, user profile management, and Excel/CSV/JSON reporting — backed by **MySQL**, validated via **Django Forms**, and built **without DRF serializers or Django Admin**.
+A modular Django web application for tracking GFPL Sales Orders, end-to-end process stages, delay days, raw material/consumable monitoring, executive charts, user profile management, and Excel/CSV/JSON reporting — backed by **PostgreSQL in production** (SQLite for local development), validated via **Django Forms**, and built **without DRF serializers or Django Admin**.
 
 ## Left Sidebar Navigation
 
@@ -18,24 +18,55 @@ A modular Django web application for tracking GFPL Sales Orders, end-to-end proc
 - **`excel_sync/`** — Pure-Python OpenXML (`.xlsx`) reader/writer, `.xlsx`/`.csv` tracker upload with row-level validation, formatted Excel report export, sample `.xlsx` template download, CSV export, and JSON backup.
 - **`security/`** — Hashed password management (`ActionPasswordConfig`) protecting Edit, Delete, Clear All Data, and Replace-mode imports.
 
-## MySQL Setup & Run Instructions
+## Local Development
 
-1. **Create the MySQL database** (`schema.sql`):
-   ```sql
-   CREATE DATABASE IF NOT EXISTS gfpl_monitoring
-       CHARACTER SET utf8mb4
-       COLLATE utf8mb4_unicode_ci;
-   ```
-
-2. **Configure `.env`** in `c:\Users\ashn2\dewashydro\.env` with your MySQL credentials.
-
-3. **Apply migrations & start the server**:
+1. Copy `.env.example` to `.env` and set a local secret and action password.
+2. With no `DATABASE_URL`, the project uses the local `db.sqlite3` database.
+   To use MySQL locally instead, set `DATABASE_ENGINE=django.db.backends.mysql`
+   and provide `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT`.
+3. Apply migrations and start the server:
    ```powershell
    python manage.py migrate
    python manage.py runserver
    ```
    Open `http://127.0.0.1:8000/`.
 
-## Default Credentials
-- **Initial Login Account** (auto-seeded if no users exist): Username `gfpl_admin`, Password `gfpl@2026` (or register a new operator account from `/accounts/register/`).
-- **Initial Edit / Delete / Clear-All Action Password**: `gfpl@2026` (changeable via **Change Edit/Delete Password**).
+## Deploying to Vercel
+
+Vercel runs Django as a serverless function and serves collected static files
+through its CDN. Django migrations create the database tables; `schema.sql` is
+only for manually creating a MySQL database and is not needed for PostgreSQL.
+
+1. Create a persistent PostgreSQL database through a Vercel integration or an
+   external provider. Configure its connection string as the Vercel project
+   environment variable `DATABASE_URL`. Do not use the project SQLite file on
+   Vercel: function filesystems are ephemeral.
+2. Configure these Vercel environment variables for each environment you use:
+   - `DJANGO_SECRET_KEY`: a unique, randomly generated secret. Generate one
+     locally with:
+     ```powershell
+     python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+     ```
+   - `DJANGO_DEBUG`: `False`.
+   - `DJANGO_ALLOWED_HOSTS`: your Vercel hostname and any custom domain, comma
+     separated (for example `my-project.vercel.app`).
+   - `GFPL_DEFAULT_ACTION_PASSWORD`: a strong, unique password. If there are no
+     users yet, the first login page request creates `gfpl_admin` using this
+     password; it is also the initial protected-action password.
+   - `DATABASE_URL`: the PostgreSQL URL provided by your database service.
+3. Before deploying a new database, install dependencies and apply migrations
+   using the same production environment variables:
+   ```powershell
+   python -m pip install -r requirements.txt
+   python manage.py migrate
+   ```
+   `vercel env pull .env.local` can download the Vercel variables locally; the
+   settings load `.env.local` for this migration step.
+4. Import/deploy this repository with Vercel. Vercel detects `manage.py` and
+   `gfpl_portal.wsgi.application`, and automatically collects and serves static
+   assets. No custom build command is required.
+
+Production settings reject missing secrets and a missing persistent database.
+The existing local SQLite data is not automatically copied into PostgreSQL;
+only Django schema migrations run automatically during the explicit migration
+step above.

@@ -1,26 +1,54 @@
 """
 Django settings for gfpl_portal project.
 
-Configured for MySQL storage, modular feature apps, Django Forms validation,
-and server-rendered HTML/CSS templates without DRF serializers or Django Admin.
+Configured for persistent PostgreSQL storage in production, modular feature
+apps, Django Forms validation, and server-rendered HTML/CSS templates.
 """
 
 import os
 from pathlib import Path
 
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / '.env.local')
 load_dotenv(BASE_DIR / '.env')
 
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-gfpl-local-dev-key-change-before-production',
-)
+DEBUG_DEFAULT = 'False' if os.environ.get('VERCEL') else 'True'
+DEBUG = os.environ.get('DJANGO_DEBUG', DEBUG_DEFAULT).strip().lower() in ('1', 'true', 'yes')
 
-DEBUG = os.environ.get('DJANGO_DEBUG', 'True').strip().lower() in ('1', 'true', 'yes')
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('DJANGO_SECRET_KEY must be set when DEBUG is disabled.')
+    SECRET_KEY = 'django-insecure-gfpl-local-dev-key-change-before-production'
+elif not DEBUG and (
+    len(SECRET_KEY) < 50
+    or len(set(SECRET_KEY)) < 5
+    or SECRET_KEY.startswith('django-insecure-')
+):
+    raise ImproperlyConfigured('DJANGO_SECRET_KEY must be a long, randomly generated secret.')
 
-ALLOWED_HOSTS = ['*']
+
+def _environment_list(name, default=''):
+    return [value.strip() for value in os.environ.get(name, default).split(',') if value.strip()]
+
+
+ALLOWED_HOSTS = _environment_list('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost')
+for vercel_host in ('VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL'):
+    host = os.environ.get(vercel_host, '').strip()
+    if host:
+        ALLOWED_HOSTS.append(host.removeprefix('https://').removeprefix('http://').split('/')[0])
+
+CSRF_TRUSTED_ORIGINS = _environment_list('CSRF_TRUSTED_ORIGINS')
+for host in ALLOWED_HOSTS:
+    if host != '*':
+        csrf_host = f'*{host}' if host.startswith('.') else host
+        origin = f'https://{csrf_host}'
+        if origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(origin)
 
 
 # Application definition (Admin panel and DRF serializers intentionally omitted)
@@ -70,21 +98,50 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'gfpl_portal.wsgi.application'
 
-# Database: MySQL primary configuration
+# Database: PostgreSQL via DATABASE_URL in production, SQLite for local development.
 if os.environ.get('DJANGO_TEST_SQLITE') == '1':
+    if not DEBUG:
+        raise ImproperlyConfigured('DJANGO_TEST_SQLITE cannot be enabled in production.')
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': BASE_DIR / 'test_db.sqlite3',
         }
     }
-else:
+elif os.environ.get('DATABASE_URL'):
+    database_config = dj_database_url.parse(
+        os.environ['DATABASE_URL'],
+        conn_max_age=0,
+    )
+    if not DEBUG and database_config['ENGINE'] == 'django.db.backends.postgresql':
+        database_config.setdefault('OPTIONS', {})['sslmode'] = 'require'
+    if not DEBUG and database_config['ENGINE'] == 'django.db.backends.sqlite3':
+        raise ImproperlyConfigured('SQLite is not supported for production deployments.')
+    DATABASES = {'default': database_config}
+elif os.environ.get('DATABASE_ENGINE') in ('mysql', 'django.db.backends.mysql'):
     DATABASES = {
-    'default': {
-        'ENGINE': os.getenv('DATABASE_ENGINE', 'django.db.backends.sqlite3'),
-        'NAME': BASE_DIR / os.getenv('DATABASE_NAME', 'db.sqlite3'),
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': os.environ.get('DATABASE_NAME', os.environ.get('DB_NAME', '')),
+            'USER': os.environ.get('DATABASE_USER', os.environ.get('DB_USER', '')),
+            'PASSWORD': os.environ.get('DATABASE_PASSWORD', os.environ.get('DB_PASSWORD', '')),
+            'HOST': os.environ.get('DATABASE_HOST', os.environ.get('DB_HOST', 'localhost')),
+            'PORT': os.environ.get('DATABASE_PORT', os.environ.get('DB_PORT', '3306')),
+            'OPTIONS': {'charset': 'utf8mb4'},
+            'CONN_MAX_AGE': 0,
+        }
     }
-}
+else:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            'Set DATABASE_URL to a persistent database; SQLite is for local development only.'
+        )
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
@@ -109,9 +166,21 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Application-specific constants
-GFPL_DEFAULT_ACTION_PASSWORD = os.environ.get('GFPL_DEFAULT_ACTION_PASSWORD', 'gfpl@2026')
+GFPL_DEFAULT_ACTION_PASSWORD = os.environ.get('GFPL_DEFAULT_ACTION_PASSWORD')
+if not GFPL_DEFAULT_ACTION_PASSWORD:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            'GFPL_DEFAULT_ACTION_PASSWORD must be set when DEBUG is disabled.'
+        )
+    GFPL_DEFAULT_ACTION_PASSWORD = 'gfpl@2026'
 GFPL_DUE_SOON_DAYS = 7
 
 LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_SSL_REDIRECT = not DEBUG
+SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
