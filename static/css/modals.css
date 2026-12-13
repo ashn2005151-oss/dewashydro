@@ -21,12 +21,21 @@
     box-shadow: var(--shadow-lg);
     width: 100%;
     max-width: 560px;
-    max-height: 92vh;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     border: 1px solid var(--border-subtle);
     animation: modalPopIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-dialog > form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
 }
 
 .modal-dialog.modal-lg {
@@ -39,6 +48,7 @@
 }
 
 .modal-header {
+    flex-shrink: 0;
     padding: 14px 20px;
     background: var(--bg-subtle);
     border-bottom: 1px solid var(--border-subtle);
@@ -72,6 +82,8 @@
 }
 
 .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
     padding: 18px 20px;
     overflow-y: auto;
     scroll-behavior: smooth;
@@ -81,6 +93,7 @@
 }
 
 .modal-footer {
+    flex-shrink: 0;
     padding: 12px 20px;
     background: var(--bg-subtle);
     border-top: 1px solid var(--border-subtle);

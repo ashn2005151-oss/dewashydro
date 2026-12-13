@@ -1,4 +1,4 @@
 Django==4.2.30
-dj-database-url>=2.2,<3
-psycopg[binary]>=3.2,<4
+PyMySQL==1.2.0
 python-dotenv==1.2.3
+whitenoise==6.12.0

@@ -131,6 +131,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -178,46 +179,34 @@ TEMPLATES = [
 
 # ==================================================
 # DATABASE CONFIGURATION
-# PostgreSQL: Production
-# SQLite: Local development
+# MySQL: Primary (Local & Cloud MySQL for Vercel)
 # ==================================================
 
-DATABASE_URL = os.getenv('DATABASE_URL')
-
-if DATABASE_URL:
-
-    DATABASE_CONFIG = dj_database_url.parse(
-        DATABASE_URL,
-        conn_max_age=0
-    )
-
-    if not DEBUG and DATABASE_CONFIG['ENGINE'] == 'django.db.backends.sqlite3':
-        raise ImproperlyConfigured(
-            'SQLite is not supported in production. '
-            'Configure PostgreSQL using DATABASE_URL.'
-        )
-
-    if (
-        not DEBUG
-        and DATABASE_CONFIG['ENGINE'] == 'django.db.backends.postgresql'
-    ):
-        DATABASE_CONFIG.setdefault('OPTIONS', {})['sslmode'] = 'require'
-
-    DATABASES = {
-        'default': DATABASE_CONFIG
-    }
-
-else:
-
-    if not DEBUG:
-        raise ImproperlyConfigured(
-            'DATABASE_URL is required for production PostgreSQL.'
-        )
-
+if os.getenv('DJANGO_TEST_SQLITE') == '1':
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
+            'NAME': BASE_DIR / 'test_db.sqlite3',
+        }
+    }
+else:
+    mysql_options = {
+        'charset': 'utf8mb4',
+        'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+    }
+    if os.getenv('DB_SSL_CA'):
+        mysql_options['ssl'] = {'ca': os.getenv('DB_SSL_CA')}
+
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': os.getenv('DB_NAME', 'gfpl_monitoring'),
+            'USER': os.getenv('DB_USER', 'root'),
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
+            'HOST': os.getenv('DB_HOST', '127.0.0.1'),
+            'PORT': os.getenv('DB_PORT', '3306'),
+            'CONN_MAX_AGE': 0,
+            'OPTIONS': mysql_options,
         }
     }
 
