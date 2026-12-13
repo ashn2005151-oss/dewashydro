@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.db import OperationalError, ProgrammingError
+from django.db import IntegrityError, OperationalError, ProgrammingError
 from django.utils import timezone
 
 from .models import LoginActivity, UserProfile
@@ -39,7 +39,7 @@ def ensure_default_operator_exists() -> bool:
             },
         )
         return True
-    except (OperationalError, ProgrammingError):
+    except (IntegrityError, OperationalError, ProgrammingError):
         return False
 
 
