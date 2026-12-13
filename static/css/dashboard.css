@@ -410,3 +410,40 @@
         padding: 0 12px;
     }
 }
+
+@media (max-width: 600px) {
+    .toolbar-card {
+        padding: 12px;
+    }
+    .toolbar-row .btn {
+        flex: 1 1 calc(50% - 6px);
+        white-space: normal;
+        text-align: center;
+        line-height: 1.25;
+        padding: 8px 10px;
+    }
+    .search-input,
+    .filter-select {
+        min-width: 100%;
+        max-width: 100%;
+        width: 100%;
+    }
+    .kpi-card {
+        padding: 11px 12px;
+    }
+    .kpi-value {
+        font-size: 1.4rem;
+    }
+    .analytics-card {
+        padding: 13px;
+        max-height: 300px;
+    }
+    .table-card {
+        padding: 12px;
+    }
+    .col-sticky-1,
+    .col-sticky-2 {
+        position: static;
+        box-shadow: none;
+    }
+}
